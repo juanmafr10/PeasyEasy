@@ -15,3 +15,7 @@ npm-debug.log*
 # OS files
 .DS_Store
 Thumbs.db
+
+# Agent files
+CLAUDE.MD
+CONTENIDO.MD

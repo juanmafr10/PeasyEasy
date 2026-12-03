@@ -2,8 +2,6 @@
 
 A static, bilingual (Spanish and English) website that publishes a weekly selection of recent scientific studies explained in a few lines. Built with [Astro](https://astro.build) and deployed to GitHub Pages.
 
-To add articles or editions, read [CONTENIDO.md](CONTENIDO.md).
-
 ## Requirements
 
 - Node.js 22.23.4 or later (the repository pins 24 in `.node-version`).
