@@ -1,0 +1,50 @@
+---
+// Every localized HTML page comes from here: URLs are built from the
+// translated segments in src/i18n/routes.ts, so no page is duplicated per language.
+import type { GetStaticPaths } from 'astro';
+import { LANGS, type Lang } from '../../config/site';
+import { routePath, type Route } from '../../i18n/routes';
+import { getArticles, getEditions, type Article, type Edition } from '../../lib/content';
+import AboutView from '../../views/AboutView.astro';
+import ArchiveView from '../../views/ArchiveView.astro';
+import ArticleView from '../../views/ArticleView.astro';
+import EditionView from '../../views/EditionView.astro';
+import HomeView from '../../views/HomeView.astro';
+
+type Props =
+  | { lang: Lang; view: 'home'; editions: Edition[] }
+  | { lang: Lang; view: 'archive'; articles: Article[] }
+  | { lang: Lang; view: 'about' }
+  | { lang: Lang; view: 'edition'; edition: Edition }
+  | { lang: Lang; view: 'article'; article: Article };
+
+export const getStaticPaths = (async () => {
+  const pages: { params: { lang: Lang; path: string | undefined }; props: Props }[] = [];
+  const add = (lang: Lang, route: Route, props: Props) =>
+    pages.push({ params: { lang, path: routePath(lang, route) || undefined }, props });
+
+  for (const lang of LANGS) {
+    const articles = await getArticles(lang);
+    const editions = await getEditions(lang, articles);
+
+    add(lang, { name: 'home' }, { lang, view: 'home', editions });
+    add(lang, { name: 'archive' }, { lang, view: 'archive', articles });
+    add(lang, { name: 'about' }, { lang, view: 'about' });
+    for (const edition of editions) {
+      add(lang, { name: 'edition', param: edition.id }, { lang, view: 'edition', edition });
+    }
+    for (const article of articles) {
+      add(lang, { name: 'article', param: article.id }, { lang, view: 'article', article });
+    }
+  }
+  return pages;
+}) satisfies GetStaticPaths;
+
+const props = Astro.props as Props;
+---
+
+{props.view === 'home' && <HomeView lang={props.lang} editions={props.editions} />}
+{props.view === 'archive' && <ArchiveView lang={props.lang} articles={props.articles} />}
+{props.view === 'about' && <AboutView lang={props.lang} />}
+{props.view === 'edition' && <EditionView lang={props.lang} edition={props.edition} />}
+{props.view === 'article' && <ArticleView lang={props.lang} article={props.article} />}

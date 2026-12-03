@@ -1,0 +1,123 @@
+---
+import ArticleCard from '../components/ArticleCard.astro';
+import EditionIntro from '../components/EditionIntro.astro';
+import Base from '../layouts/Base.astro';
+import type { Lang } from '../config/site';
+import { localePath } from '../i18n/routes';
+import { t } from '../i18n/ui';
+import type { Edition } from '../lib/content';
+import { editionRange, editionTitle } from '../lib/format';
+
+interface Props {
+  lang: Lang;
+  editions: Edition[];
+}
+
+// Older editions are listed by title only, to keep the home page short.
+const MAX_PREVIOUS = 8;
+
+const { lang, editions } = Astro.props;
+const [latest, ...previous] = editions;
+---
+
+<Base lang={lang} route={{ name: 'home' }}>
+  <h1 class="page-title">{t(lang, 'site.tagline')}</h1>
+  <p class="page-lead">{t(lang, 'site.description')}</p>
+
+  {!latest && <p>{t(lang, 'home.empty')}</p>}
+
+  {
+    latest && (
+      <section aria-labelledby="latest">
+        <p class="eyebrow">{t(lang, 'home.latest')}</p>
+        <h2 id="latest" class="edition-title">
+          <a href={localePath(lang, { name: 'edition', param: latest.id })}>{editionTitle(latest.id, lang)}</a>
+        </h2>
+        <p class="edition-range">{editionRange(latest.id, lang)}</p>
+        {latest.intro && <EditionIntro intro={latest.intro} />}
+        <ul class="stack">
+          {latest.articles.map((article) => (
+            <li>
+              <ArticleCard article={article} lang={lang} headingLevel={3} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  {
+    previous.length > 0 && (
+      <section aria-labelledby="previous" class="previous">
+        <h2 id="previous">{t(lang, 'home.previous')}</h2>
+        {previous.slice(0, MAX_PREVIOUS).map((edition) => (
+          <div class="previous__edition">
+            <h3>
+              <a href={localePath(lang, { name: 'edition', param: edition.id })}>{editionTitle(edition.id, lang)}</a>
+            </h3>
+            <ul>
+              {edition.articles.map((article) => (
+                <li data-area={article.meta.area}>
+                  <a href={localePath(lang, { name: 'article', param: article.id })} lang={article.textLang}>
+                    {article.text.data.titulo}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        <p>
+          <a href={localePath(lang, { name: 'archive' })}>{t(lang, 'home.toArchive')}</a>
+        </p>
+      </section>
+    )
+  }
+</Base>
+
+<style>
+  .eyebrow {
+    margin: var(--space-6) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .edition-title {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-xl);
+  }
+
+  .edition-title a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .edition-title a:hover {
+    text-decoration: underline;
+  }
+
+  .edition-range {
+    margin: 0 0 var(--space-5);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .previous {
+    margin-top: var(--space-8);
+  }
+
+  .previous__edition h3 {
+    margin-bottom: var(--space-2);
+    font-size: var(--text-base);
+  }
+
+  .previous__edition ul {
+    margin: 0;
+    padding-inline-start: var(--space-5);
+  }
+
+  .previous__edition li::marker {
+    color: var(--area);
+  }
+</style>

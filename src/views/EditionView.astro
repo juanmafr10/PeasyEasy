@@ -1,0 +1,32 @@
+---
+import ArticleCard from '../components/ArticleCard.astro';
+import EditionIntro from '../components/EditionIntro.astro';
+import Base from '../layouts/Base.astro';
+import type { Lang } from '../config/site';
+import { tArticles } from '../i18n/ui';
+import type { Edition } from '../lib/content';
+import { editionRange, editionTitle } from '../lib/format';
+
+interface Props {
+  lang: Lang;
+  edition: Edition;
+}
+
+const { lang, edition } = Astro.props;
+const title = editionTitle(edition.id, lang);
+---
+
+<Base lang={lang} title={title} route={{ name: 'edition', param: edition.id }}>
+  <h1 class="page-title">{title}</h1>
+  <p class="page-lead">{editionRange(edition.id, lang)} · {tArticles(lang, edition.articles.length)}</p>
+  {edition.intro && <EditionIntro intro={edition.intro} />}
+  <ul class="stack">
+    {
+      edition.articles.map((article) => (
+        <li>
+          <ArticleCard article={article} lang={lang} />
+        </li>
+      ))
+    }
+  </ul>
+</Base>

@@ -1,0 +1,36 @@
+---
+// Root URL: sends visitors to their saved language, else their browser's, else Spanish.
+import { DEFAULT_LANG, LANGS, LOCALES, SITE_NAME } from '../config/site';
+import { localePath } from '../i18n/routes';
+
+const targets = Object.fromEntries(LANGS.map((l) => [l, localePath(l, { name: 'home' })]));
+const fallbackUrl = targets[DEFAULT_LANG];
+---
+
+<!doctype html>
+<html lang={DEFAULT_LANG}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{SITE_NAME}</title>
+    <link rel="canonical" href={new URL(fallbackUrl, Astro.site).href} />
+    <script is:inline define:vars={{ targets, fallback: DEFAULT_LANG }}>
+      let lang = null;
+      try {
+        lang = localStorage.getItem('lang');
+      } catch {}
+      if (!targets[lang]) {
+        const browser = (navigator.languages || [navigator.language]).map((l) => l.slice(0, 2));
+        lang = browser.find((l) => targets[l]) || fallback;
+      }
+      location.replace(targets[lang]);
+    </script>
+    <noscript><meta http-equiv="refresh" content={`0; url=${fallbackUrl}`} /></noscript>
+  </head>
+  <body>
+    <p>
+      {LANGS.map((l) => <a href={targets[l]} lang={l}>{LOCALES[l].name}</a>)}
+    </p>
+  </body>
+</html>

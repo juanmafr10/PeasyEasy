@@ -1,0 +1,35 @@
+---
+import { getEntry, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { LANGS, type Lang } from '../config/site';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const entries = await Promise.all(LANGS.map((l) => getEntry('pages', `sobre/${l}`)));
+const langs = LANGS.filter((_, i) => entries[i]);
+const shownLang = langs.includes(lang) ? lang : langs[0];
+const entry = entries[LANGS.indexOf(shownLang)];
+if (!entry) throw new Error('Falta src/content/paginas/sobre/es.md o en.md');
+const { Content } = await render(entry);
+---
+
+<Base lang={lang} title={entry.data.titulo} route={{ name: 'about' }} langs={langs}>
+  <article class="about" lang={shownLang}>
+    <h1 class="page-title">{entry.data.titulo}</h1>
+    <Content />
+  </article>
+</Base>
+
+<style>
+  .about {
+    font-family: var(--font-reading);
+    font-size: var(--text-lg);
+  }
+
+  .about h1 {
+    font-family: var(--font-ui);
+  }
+</style>

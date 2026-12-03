@@ -1,0 +1,45 @@
+---
+import ArticleCard from '../components/ArticleCard.astro';
+import Base from '../layouts/Base.astro';
+import type { Lang } from '../config/site';
+import { localePath } from '../i18n/routes';
+import { t } from '../i18n/ui';
+import type { Article } from '../lib/content';
+import { editionTitle, excerpt, plainText } from '../lib/format';
+
+interface Props {
+  lang: Lang;
+  article: Article;
+}
+
+const { lang, article } = Astro.props;
+const edition = article.meta.edicion;
+---
+
+<Base
+  lang={lang}
+  title={article.text.data.titulo}
+  description={excerpt(plainText(article.text.body ?? ''))}
+  route={{ name: 'article', param: article.id }}
+  langs={article.langs}
+  ogType="article"
+>
+  <div class="article-page">
+    <ArticleCard article={article} lang={lang} headingLevel={1} />
+    <p class="article-page__edition">
+      {t(lang, 'article.edition')}
+      <a href={localePath(lang, { name: 'edition', param: edition })}>{editionTitle(edition, lang)}</a>
+    </p>
+  </div>
+</Base>
+
+<style>
+  .article-page {
+    margin-top: var(--space-6);
+  }
+
+  .article-page__edition {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+</style>
