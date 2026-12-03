@@ -1,0 +1,14 @@
+fecha_publicacion: 2026-12-03
+edicion: 2026-S49
+area: "teoria-juegos"
+nivel: 1
+ejemplo: true
+estudio:
+  titulo_original: "Risk of collective failure provides an escape from the tragedy of the commons"
+  autores: ["Francisco C. Santos", "Jorge M. Pacheco"]
+  publicado_en: "PNAS"
+  fecha_estudio: 2011-06-28
+  identificador: "10.1073/pnas.1015648108"
+  enlace: "https://doi.org/10.1073/pnas.1015648108"
+  revisado_por_pares: true
+  codigo: ""

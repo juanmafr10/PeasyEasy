@@ -1,0 +1,24 @@
+fecha_publicacion: 2026-12-03
+edicion: 2026-S49
+area: "ia"
+nivel: 2
+ejemplo: true
+estudio:
+  titulo_original: "Scaling Laws for Neural Language Models"
+  autores:
+    - "Jared Kaplan"
+    - "Sam McCandlish"
+    - "Tom Henighan"
+    - "Tom B. Brown"
+    - "Benjamin Chess"
+    - "Rewon Child"
+    - "Scott Gray"
+    - "Alec Radford"
+    - "Jeffrey Wu"
+    - "Dario Amodei"
+  publicado_en: "arXiv"
+  fecha_estudio: 2020-01-23
+  identificador: "arXiv:2001.08361"
+  enlace: "https://arxiv.org/abs/2001.08361"
+  revisado_por_pares: false
+  codigo: ""

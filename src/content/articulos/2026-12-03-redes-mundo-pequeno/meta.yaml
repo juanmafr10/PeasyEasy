@@ -1,0 +1,14 @@
+fecha_publicacion: 2026-12-03
+edicion: 2026-S49
+area: "redes-complejas"
+nivel: 2
+ejemplo: true
+estudio:
+  titulo_original: "Collective dynamics of 'small-world' networks"
+  autores: ["Duncan J. Watts", "Steven H. Strogatz"]
+  publicado_en: "Nature"
+  fecha_estudio: 1998-06-04
+  identificador: "10.1038/30918"
+  enlace: "https://doi.org/10.1038/30918"
+  revisado_por_pares: true
+  codigo: ""
