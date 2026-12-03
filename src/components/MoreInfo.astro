@@ -1,0 +1,151 @@
+---
+import type { Lang } from '../config/site';
+import { t } from '../i18n/ui';
+import type { Article } from '../lib/content';
+import { formatDate } from '../lib/format';
+
+interface Props {
+  article: Article;
+  lang: Lang;
+}
+
+const { article, lang } = Astro.props;
+const { estudio } = article.meta;
+const { detalles, etiquetas } = article.text.data;
+const listId = (name: string) => `${name}-${article.id}`;
+---
+
+<details class="more">
+  <summary>{t(lang, 'article.more')}</summary>
+  <div class="more__content">
+    <dl class="more__facts">
+      <div>
+        <dt>{t(lang, 'article.publishedIn')}</dt>
+        <dd>{estudio.publicado_en}, {formatDate(estudio.fecha_estudio, lang)}</dd>
+      </div>
+      <div>
+        <dt>{t(lang, 'article.identifier')}</dt>
+        <dd><a href={estudio.enlace}>{estudio.identificador}</a></dd>
+      </div>
+      <div>
+        <dt>{t(lang, 'article.peerReview')}</dt>
+        <dd>{t(lang, estudio.revisado_por_pares ? 'article.peerReviewYes' : 'article.peerReviewNo')}</dd>
+      </div>
+      {
+        estudio.codigo && (
+          <div>
+            <dt>{t(lang, 'article.code')}</dt>
+            <dd>
+              <a href={estudio.codigo}>{estudio.codigo.replace(/^https?:\/\//, '')}</a>
+            </dd>
+          </div>
+        )
+      }
+    </dl>
+    {
+      detalles.length > 0 && (
+        <>
+          <p class="more__label" id={listId('details')}>{t(lang, 'article.details')}</p>
+          <ul class="more__details" aria-labelledby={listId('details')} lang={article.textLang}>
+            {detalles.map((item) => <li>{item}</li>)}
+          </ul>
+        </>
+      )
+    }
+    {
+      etiquetas.length > 0 && (
+        <>
+          <p class="more__label" id={listId('tags')}>{t(lang, 'article.tags')}</p>
+          <ul class="more__tags" aria-labelledby={listId('tags')} lang={article.textLang}>
+            {etiquetas.map((tag) => <li>{tag}</li>)}
+          </ul>
+        </>
+      )
+    }
+  </div>
+</details>
+
+<style>
+  .more {
+    margin-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+    font-size: var(--text-sm);
+  }
+
+  .more summary {
+    padding-block: var(--space-3) var(--space-1);
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  .more summary:hover {
+    color: var(--color-text);
+  }
+
+  /* Smooth open/close where supported; elsewhere it just opens. */
+  .more::details-content {
+    block-size: 0;
+    overflow: hidden;
+    transition:
+      block-size var(--duration) var(--easing),
+      content-visibility var(--duration) allow-discrete;
+  }
+
+  .more[open]::details-content {
+    block-size: auto;
+  }
+
+  .more__content {
+    padding-block: var(--space-2);
+  }
+
+  .more__facts {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+  }
+
+  .more__facts div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+  }
+
+  .more__facts dt {
+    color: var(--color-text-muted);
+  }
+
+  .more__facts dt::after {
+    content: ':';
+  }
+
+  .more__facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .more__label {
+    margin: var(--space-4) 0 var(--space-1);
+    color: var(--color-text-muted);
+  }
+
+  .more__details {
+    margin: 0;
+    padding-inline-start: var(--space-5);
+  }
+
+  .more__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .more__tags li {
+    padding: 0 var(--space-2);
+    background: var(--color-chip);
+    border-radius: var(--radius-pill);
+  }
+</style>

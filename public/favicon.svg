@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    rect { fill: #1d1f22; }
+    text { fill: #fbfaf7; }
+    @media (prefers-color-scheme: dark) {
+      rect { fill: #e8e6e1; }
+      text { fill: #141619; }
+    }
+  </style>
+  <rect width="32" height="32" rx="7"/>
+  <text x="16" y="22.5" font-family="system-ui, sans-serif" font-size="16" font-weight="700" text-anchor="middle">PE</text>
+</svg>

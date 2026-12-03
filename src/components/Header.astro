@@ -1,0 +1,82 @@
+---
+import LangSwitch from './LangSwitch.astro';
+import ThemeToggle from './ThemeToggle.astro';
+import { SITE_NAME, type Lang } from '../config/site';
+import { localePath, type Route, type RouteName } from '../i18n/routes';
+import { t } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+  route?: Route;
+}
+
+const { lang, route } = Astro.props;
+const links: { name: RouteName; label: string }[] = [
+  { name: 'archive', label: t(lang, 'nav.archive') },
+  { name: 'about', label: t(lang, 'nav.about') },
+];
+---
+
+<header class="header">
+  <div class="container header__inner">
+    <a class="header__brand" href={localePath(lang, { name: 'home' })}>{SITE_NAME}</a>
+    <nav class="header__nav" aria-label={t(lang, 'nav.label')}>
+      {
+        links.map(({ name, label }) => (
+          <a href={localePath(lang, { name })} aria-current={route?.name === name ? 'page' : undefined}>
+            {label}
+          </a>
+        ))
+      }
+    </nav>
+    <div class="header__tools">
+      {route && <LangSwitch lang={lang} route={route} />}
+      <ThemeToggle lang={lang} />
+    </div>
+  </div>
+</header>
+
+<style>
+  .header {
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .header__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-5);
+    padding-block: var(--space-3);
+  }
+
+  .header__brand {
+    font-weight: 700;
+    font-size: var(--text-lg);
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .header__nav {
+    display: flex;
+    gap: var(--space-4);
+    font-size: var(--text-sm);
+  }
+
+  .header__nav a {
+    color: var(--color-text-muted);
+    text-decoration: none;
+  }
+
+  .header__nav a:hover,
+  .header__nav a[aria-current='page'] {
+    color: var(--color-text);
+    text-decoration: underline;
+  }
+
+  .header__tools {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-inline-start: auto;
+  }
+</style>

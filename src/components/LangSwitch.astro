@@ -1,0 +1,68 @@
+---
+import { LANGS, LOCALES, type Lang } from '../config/site';
+import { localePath, type Route } from '../i18n/routes';
+import { t } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+  route: Route;
+}
+
+const { lang, route } = Astro.props;
+---
+
+<nav class="lang" aria-label={t(lang, 'lang.label')}>
+  {
+    LANGS.map((l) =>
+      l === lang ? (
+        <span class="lang__current" lang={l} aria-current="true">
+          {LOCALES[l].name}
+        </span>
+      ) : (
+        <a href={localePath(l, route)} hreflang={l} lang={l} data-lang={l}>
+          {LOCALES[l].name}
+        </a>
+      ),
+    )
+  }
+</nav>
+
+<script>
+  // Remember the chosen language; the root page uses it to redirect.
+  document.addEventListener('click', (event) => {
+    const link = (event.target as Element).closest<HTMLAnchorElement>('a[data-lang]');
+    if (!link) return;
+    try {
+      localStorage.setItem('lang', link.dataset.lang!);
+    } catch {}
+  });
+</script>
+
+<style>
+  .lang {
+    display: flex;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+  }
+
+  .lang a,
+  .lang__current {
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-pill);
+  }
+
+  .lang a {
+    color: var(--color-text-muted);
+    text-decoration: none;
+  }
+
+  .lang a:hover {
+    color: var(--color-text);
+    background: var(--color-chip);
+  }
+
+  .lang__current {
+    font-weight: 600;
+    background: var(--color-chip);
+  }
+</style>

@@ -1,0 +1,26 @@
+---
+import { render } from 'astro:content';
+import type { Edition } from '../lib/content';
+
+interface Props {
+  intro: NonNullable<Edition['intro']>;
+}
+
+const { intro } = Astro.props;
+const { Content } = await render(intro.entry);
+---
+
+<div class="intro" lang={intro.lang}>
+  <Content />
+</div>
+
+<style>
+  .intro {
+    margin-bottom: var(--space-5);
+    font-family: var(--font-reading);
+  }
+
+  .intro :global(p) {
+    margin: 0;
+  }
+</style>

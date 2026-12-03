@@ -1,0 +1,39 @@
+---
+import { SITE_NAME, type Lang } from '../config/site';
+import { localePath, withBase } from '../i18n/routes';
+import { t } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+---
+
+<footer class="footer">
+  <div class="container footer__inner">
+    <span>{SITE_NAME} · {t(lang, 'site.tagline')}</span>
+    <a href={localePath(lang, { name: 'about' })}>{t(lang, 'nav.about')}</a>
+    <a href={withBase(`${lang}/rss.xml`)}>{t(lang, 'footer.rss')}</a>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    margin-top: var(--space-8);
+    border-top: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .footer__inner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    padding-block: var(--space-5);
+  }
+
+  .footer a {
+    color: inherit;
+  }
+</style>

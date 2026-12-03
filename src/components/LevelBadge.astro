@@ -1,0 +1,46 @@
+---
+import type { Lang } from '../config/site';
+import { t } from '../i18n/ui';
+
+interface Props {
+  level: 1 | 2 | 3;
+  lang: Lang;
+}
+
+const { level, lang } = Astro.props;
+---
+
+<span class="level">
+  <span class="level__bars" aria-hidden="true">
+    {[1, 2, 3].map((n) => <span class:list={['level__bar', { 'level__bar--on': n <= level }]} />)}
+  </span>
+  {t(lang, 'level.label', { n: level })} · {t(lang, `level.${level}`)}
+</span>
+
+<style>
+  .level {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .level__bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+  }
+
+  .level__bar {
+    width: 4px;
+    border-radius: 1px;
+    background: var(--color-border);
+  }
+
+  .level__bar:nth-child(1) { height: 6px; }
+  .level__bar:nth-child(2) { height: 9px; }
+  .level__bar:nth-child(3) { height: 12px; }
+
+  .level__bar--on {
+    background: currentColor;
+  }
+</style>

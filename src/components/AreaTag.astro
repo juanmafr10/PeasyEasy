@@ -1,0 +1,31 @@
+---
+import { areaName, type AreaId } from '../config/areas';
+import type { Lang } from '../config/site';
+
+interface Props {
+  area: AreaId;
+  lang: Lang;
+}
+
+const { area, lang } = Astro.props;
+---
+
+<span class="area" data-area={area}>
+  <span class="area__dot" aria-hidden="true"></span>
+  {areaName(area, lang)}
+</span>
+
+<style>
+  .area {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .area__dot {
+    width: 0.65em;
+    height: 0.65em;
+    border-radius: 50%;
+    background: var(--area);
+  }
+</style>

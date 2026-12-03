@@ -1,0 +1,174 @@
+---
+import { AREAS } from '../config/areas';
+import type { Lang } from '../config/site';
+import { t, tArticles } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+  total: number;
+}
+
+const { lang, total } = Astro.props;
+const levels = [1, 2, 3] as const;
+---
+
+<!-- Hidden until the script runs: without JavaScript the full list is shown. -->
+<form class="filters" aria-label={t(lang, 'archive.filters')} data-filters hidden>
+  <fieldset>
+    <legend>{t(lang, 'archive.area')}</legend>
+    <label class="chip"><input type="radio" name="area" value="" checked />{t(lang, 'archive.allAreas')}</label>
+    {
+      AREAS.map((area) => (
+        <label class="chip" data-area={area.id}>
+          <input type="radio" name="area" value={area.id} />
+          <span class="chip__dot" aria-hidden="true" />
+          {area.name[lang]}
+        </label>
+      ))
+    }
+  </fieldset>
+  <fieldset>
+    <legend>{t(lang, 'archive.level')}</legend>
+    <label class="chip"><input type="radio" name="nivel" value="" checked />{t(lang, 'archive.allLevels')}</label>
+    {
+      levels.map((n) => (
+        <label class="chip">
+          <input type="radio" name="nivel" value={n} />
+          {n} · {t(lang, `level.${n}`)}
+        </label>
+      ))
+    }
+  </fieldset>
+</form>
+
+<p
+  class="filters__status"
+  role="status"
+  data-filter-status
+  data-one={tArticles(lang, 1)}
+  data-other={t(lang, 'articles.other')}
+  data-none={t(lang, 'archive.none')}
+>
+  {tArticles(lang, total)}
+</p>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-filters]');
+  const status = document.querySelector<HTMLElement>('[data-filter-status]');
+  const items = [...document.querySelectorAll<HTMLElement>('[data-filter-item]')];
+  const FIELDS = ['area', 'nivel'] as const;
+
+  if (form && status) {
+    const value = (name: string) => (form.elements.namedItem(name) as RadioNodeList).value;
+
+    const apply = () => {
+      const area = value('area');
+      const nivel = value('nivel');
+      let shown = 0;
+      for (const item of items) {
+        const visible = (!area || item.dataset.area === area) && (!nivel || item.dataset.nivel === nivel);
+        item.hidden = !visible;
+        if (visible) shown++;
+      }
+      const { one, other, none } = status.dataset;
+      status.textContent = shown === 0 ? none! : (shown === 1 ? one! : other!.replace('{n}', String(shown)));
+
+      // Keep filters in the URL so a filtered view can be shared.
+      const url = new URL(location.href);
+      for (const name of FIELDS) {
+        const v = value(name);
+        if (v) url.searchParams.set(name, v);
+        else url.searchParams.delete(name);
+      }
+      history.replaceState(null, '', url);
+    };
+
+    const params = new URLSearchParams(location.search);
+    for (const name of FIELDS) {
+      const input = form.querySelector<HTMLInputElement>(`input[name="${name}"][value="${params.get(name)}"]`);
+      if (input) input.checked = true;
+    }
+
+    form.addEventListener('change', () => {
+      if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.startViewTransition(apply);
+      } else {
+        apply();
+      }
+    });
+    form.hidden = false;
+    apply();
+  }
+</script>
+
+<style>
+  .filters {
+    display: grid;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+  }
+
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    float: left;
+    margin-inline-end: var(--space-2);
+    padding-block: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--text-sm);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    transition: background var(--duration) var(--easing);
+  }
+
+  .chip:hover {
+    background: var(--color-chip);
+  }
+
+  .chip:has(input:checked) {
+    background: var(--color-chip);
+    border-color: var(--color-text-muted);
+    font-weight: 600;
+  }
+
+  .chip:has(input:focus-visible) {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .chip input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .chip__dot {
+    width: 0.6em;
+    height: 0.6em;
+    border-radius: 50%;
+    background: var(--area);
+  }
+
+  .filters__status {
+    margin: 0 0 var(--space-4);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+</style>
