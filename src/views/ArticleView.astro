@@ -35,11 +35,17 @@ const edition = article.meta.edicion;
 
 <style>
   .article-page {
-    margin-top: var(--space-6);
+    margin-top: clamp(3rem, 6vw, 5rem);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .article-page > :first-child {
+      animation: pop-in 480ms var(--easing-pop) both;
+    }
   }
 
   .article-page__edition {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
+    margin-top: var(--space-6);
+    font-weight: 700;
   }
 </style>

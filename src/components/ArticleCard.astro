@@ -4,6 +4,8 @@ import AreaTag from './AreaTag.astro';
 import Badge from './Badge.astro';
 import LevelBadge from './LevelBadge.astro';
 import MoreInfo from './MoreInfo.astro';
+import { animationFor } from '../animations';
+import { areaBackdrop } from '../config/areas';
 import type { Lang } from '../config/site';
 import { localePath } from '../i18n/routes';
 import { t } from '../i18n/ui';
@@ -15,21 +17,33 @@ interface Props {
   lang: Lang;
   /** Heading level of the title, to keep the page outline correct. */
   headingLevel?: 1 | 2 | 3;
-  /** `compact` hides the text and the "More information" panel (archive lists). */
-  variant?: 'full' | 'compact';
+  /** `strip` lays the text out as comic panels; `compact` shows only the question (archive lists). */
+  variant?: 'strip' | 'compact';
+  /** Mirrors the strip, so consecutive strips zigzag down the page. */
+  flip?: boolean;
 }
 
-const { article, lang, headingLevel = 2, variant = 'full' } = Astro.props;
+const { article, lang, headingLevel = 2, variant = 'strip', flip = false } = Astro.props;
 const { meta, text, textLang } = article;
+const { pregunta, detalles, curiosidad } = text.data;
 const Heading = `h${headingLevel}` as const;
 const isPage = headingLevel === 1;
 const titleId = `title-${article.id}`;
-const Content = variant === 'full' ? (await render(text)).Content : null;
+const factsId = `facts-${article.id}`;
+const curiosityId = `curiosity-${article.id}`;
+const Content = variant === 'strip' ? (await render(text)).Content : null;
+const Animation = Content && animationFor(article.id);
 ---
 
-<article class:list={['card', `card--${variant}`]} data-area={meta.area} aria-labelledby={titleId}>
+<article
+  class:list={['card', `card--${variant}`, { 'card--flip': flip }]}
+  data-area={meta.area}
+  data-backdrop={Content ? areaBackdrop(meta.area) : undefined}
+  aria-labelledby={titleId}
+>
   <p class="card__tags">
     <AreaTag area={meta.area} lang={lang} />
+    <LevelBadge level={meta.nivel} lang={lang} />
     {!meta.estudio.revisado_por_pares && <Badge hint={t(lang, 'badge.preprintHint')}>{t(lang, 'badge.preprint')}</Badge>}
     {meta.ejemplo && <Badge>{t(lang, 'badge.example')}</Badge>}
   </p>
@@ -42,74 +56,163 @@ const Content = variant === 'full' ? (await render(text)).Content : null;
     <cite>{meta.estudio.titulo_original}</cite>, {formatAuthors(meta.estudio.autores, lang)}
   </p>
 
+  {textLang !== lang && <p class="card__notice">{t(lang, 'article.fallback')}</p>}
+
   {
-    Content && (
-      <>
-        {textLang !== lang && <p class="card__notice">{t(lang, 'article.fallback')}</p>}
+    Content ? (
+      <div class="card__strip">
+        <p class="card__question" lang={textLang}>{pregunta}</p>
+        {Animation && (
+          <div class="card__stage" aria-hidden="true" data-stage>
+            <Animation lang={lang} />
+          </div>
+        )}
+        {/* Its three paragraphs become the summary, method and finding panels. */}
         <div class="card__body" lang={textLang}>
           <Content />
         </div>
-      </>
+        {curiosidad && (
+          <aside class="card__curiosity" aria-labelledby={curiosityId}>
+            <p class="card__curiosity-title" id={curiosityId}>{t(lang, 'article.curiosity')}</p>
+            <p class="card__curiosity-text" lang={textLang}>{curiosidad}</p>
+          </aside>
+        )}
+        {detalles.length > 0 && (
+          <aside class="card__facts" aria-labelledby={factsId}>
+            <p class="card__facts-title" id={factsId}>{t(lang, 'article.details')}</p>
+            <ul lang={textLang}>
+              {detalles.map((item) => <li>{item}</li>)}
+            </ul>
+          </aside>
+        )}
+      </div>
+    ) : (
+      <p class="card__question" lang={textLang}>{pregunta}</p>
     )
   }
 
   <p class="card__footer">
-    <LevelBadge level={meta.nivel} lang={lang} />
-    <span aria-hidden="true">·</span>
-    <a href={meta.estudio.enlace}>{t(lang, 'article.study')}</a>
+    <a class="card__cta" href={meta.estudio.enlace}>{t(lang, 'article.study')}<span aria-hidden="true"> →</span></a>
   </p>
 
-  {variant === 'full' && <MoreInfo article={article} lang={lang} />}
+  {Content && <MoreInfo article={article} lang={lang} />}
 </article>
+
+<script>
+  // Animations only run while on screen.
+  const observer = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) (target as HTMLElement).toggleAttribute('data-paused', !isIntersecting);
+  });
+  document.querySelectorAll('[data-stage]').forEach((stage) => observer.observe(stage));
+</script>
 
 <style>
   .card {
-    padding: var(--space-5);
+    --pad: clamp(1.25rem, 1rem + 1.2vw, 2rem);
+    position: relative;
+    padding: var(--pad);
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-inline-start: var(--border-area) solid var(--area);
-    border-radius: var(--radius);
+    border: var(--ink-thick) solid var(--color-border);
+    box-shadow: 8px 8px 0 var(--area);
+  }
+
+  /* Halftone corner in the area color. */
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: clamp(4rem, 8vw, 7rem);
+    aspect-ratio: 1;
+    background: radial-gradient(circle at center, var(--area) 1.8px, transparent 2.2px) 0 0 / 9px 9px;
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+    pointer-events: none;
+  }
+
+  .card--flip {
+    box-shadow: -8px 8px 0 var(--area);
+  }
+
+  .card--flip::before {
+    right: auto;
+    left: 0;
+    clip-path: polygon(0 0, 100% 0, 0 100%);
   }
 
   .card--compact {
-    padding-block: var(--space-4);
+    --pad: clamp(1rem, 0.8rem + 1vw, 1.5rem);
+    transition:
+      translate var(--duration) var(--easing),
+      box-shadow var(--duration) var(--easing);
+  }
+
+  .card--compact:hover {
+    translate: -3px -3px;
+    box-shadow: 12px 12px 0 var(--area);
   }
 
   .card__tags,
   .card__footer {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2) var(--space-3);
     margin: 0;
-    color: var(--color-text-muted);
     font-size: var(--text-sm);
   }
 
+  /* Tags sit on the panel's top edge, like a comic caption. */
+  .card__tags {
+    margin-top: calc(-1 * var(--pad) - 1.1rem);
+    margin-bottom: var(--space-3);
+  }
+
+  .card__tags :global(.level) {
+    padding: 0 var(--space-2);
+    background: var(--color-surface);
+    border: 2px solid var(--color-border);
+  }
+
+  .card__footer {
+    margin-top: var(--space-5);
+  }
+
+  .card--flip .card__footer {
+    justify-content: flex-end;
+  }
+
   .card__title {
-    margin: var(--space-2) 0 var(--space-1);
+    position: relative;
+    max-width: 30ch;
+    margin: 0 0 var(--space-2);
+    padding-inline-end: clamp(1.5rem, 3vw, 3rem);
     font-size: var(--text-xl);
   }
 
   h1.card__title {
     font-size: var(--text-2xl);
+    text-shadow: 3px 3px 0 var(--color-pop);
   }
 
   .card--compact .card__title {
-    font-size: var(--text-lg);
+    font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);
   }
 
   .card__title a {
     color: inherit;
-    text-decoration: none;
+    font-weight: inherit;
+    text-decoration: underline 0.12em transparent;
+    text-underline-offset: 0.12em;
+    transition: text-decoration-color var(--duration) var(--easing);
   }
 
   .card__title a:hover {
-    text-decoration: underline;
+    text-decoration-color: var(--area);
   }
 
   .card__source {
-    margin: 0 0 var(--space-3);
+    margin: 0 0 var(--space-5);
     color: var(--color-text-muted);
     font-size: var(--text-sm);
   }
@@ -117,17 +220,325 @@ const Content = variant === 'full' ? (await render(text)).Content : null;
   .card__notice {
     padding: var(--space-2) var(--space-3);
     background: var(--color-notice);
-    border-radius: var(--radius);
+    border: 2px dashed var(--color-border);
     font-size: var(--text-sm);
+    font-weight: 700;
+  }
+
+  /* Compact cards show the question as a teaser. */
+  .card--compact .card__question {
+    margin: 0;
+    font-size: var(--text-base);
+    font-weight: 800;
+  }
+
+  /* The strip: question + summary, animation, method, finding, fun fact and quick facts as comic panels. */
+  .card__strip {
+    display: grid;
+    grid-template-areas: 'question' 'summary' 'stage' 'method' 'finding' 'curiosity' 'facts';
+    gap: 0 clamp(1rem, 2vw, 1.75rem);
+    align-items: stretch;
   }
 
   .card__body {
-    font-family: var(--font-reading);
-    font-size: var(--text-lg);
-    line-height: var(--leading);
+    display: contents;
   }
 
+  .card__strip .card__question,
   .card__body :global(p) {
-    margin-block: 0 var(--space-4);
+    margin: 0;
+    padding: clamp(0.875rem, 0.7rem + 0.8vw, 1.5rem);
+    border: var(--ink) solid var(--color-border);
+    font-family: var(--font-reading);
+    line-height: 1.5;
+  }
+
+  .card__strip .card__question {
+    grid-area: question;
+    background: var(--color-pop);
+    color: var(--color-on-pop);
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
+    letter-spacing: var(--tracking-display);
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+
+  .card__body :global(p:nth-of-type(1)) {
+    grid-area: summary;
+    border-top: 0;
+    font-size: var(--text-lg);
+    font-weight: 700;
+  }
+
+  .card__body :global(p:nth-of-type(2)) {
+    position: relative;
+    grid-area: method;
+    margin-block: var(--space-5) 0;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    background: var(--color-surface);
+    rotate: 0.5deg;
+    /* Keeps the halftone above the background but under the text. */
+    isolation: isolate;
+  }
+
+  .card__body :global(p:nth-of-type(2))::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 3.5rem;
+    aspect-ratio: 1;
+    background: radial-gradient(circle at center, var(--area) 1.5px, transparent 1.9px) 0 0 / 8px 8px;
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  .card__body :global(p:nth-of-type(3)) {
+    grid-area: finding;
+    margin-block: var(--space-5) 0;
+    background: var(--area);
+    color: var(--color-on-area);
+    box-shadow: 5px 5px 0 var(--color-border);
+    font-size: var(--text-lg);
+    font-weight: 800;
+    rotate: -0.6deg;
+  }
+
+  /* Sized to their text and centered beside the question, instead of stretched with a gap below. */
+  .card__body :global(p:nth-of-type(2)),
+  .card__body :global(p:nth-of-type(3)) {
+    align-self: center;
+  }
+
+  .card__body :global(p:nth-of-type(3) a) {
+    color: inherit;
+  }
+
+  /* Fun fact: a sticker-labeled box set apart from the text, so it does not compete with the conclusion. */
+  .card__curiosity {
+    grid-area: curiosity;
+    position: relative;
+    margin-top: var(--space-7);
+    padding: var(--space-5) var(--space-4) var(--space-4);
+    background: var(--color-surface);
+    border: var(--ink) dashed var(--color-border);
+    box-shadow: 6px 6px 0 var(--color-pop-alt);
+    rotate: 0.6deg;
+  }
+
+  .card__curiosity-title {
+    position: absolute;
+    top: 0;
+    left: var(--space-4);
+    margin: 0;
+    padding: 0 var(--space-3);
+    background: var(--color-pop);
+    color: var(--color-on-pop);
+    border: 2px solid var(--color-border);
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    letter-spacing: var(--tracking-display);
+    translate: 0 -55%;
+    rotate: -3deg;
+  }
+
+  .card__curiosity-text {
+    margin: 0;
+    font-family: var(--font-reading);
+    font-size: var(--text-base);
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  .card__facts {
+    grid-area: facts;
+    margin-top: var(--space-6);
+  }
+
+  .card__facts-title {
+    display: inline-block;
+    margin: 0 0 var(--space-3);
+    padding: 0 var(--space-3);
+    background: var(--color-border);
+    color: var(--color-on-ink);
+    font-size: var(--text-sm);
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    rotate: -2deg;
+  }
+
+  .card__facts ul {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .card__facts li {
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-chip);
+    border: 2px solid var(--color-border);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    line-height: 1.45;
+    rotate: 1deg;
+  }
+
+  .card__facts li:nth-child(even) {
+    rotate: -1deg;
+  }
+
+  .card__facts li::before {
+    content: '★ ';
+    color: var(--area);
+  }
+
+  /* The study's own animation, in a big panel of its own. */
+  .card__stage {
+    grid-area: stage;
+    display: grid;
+    place-items: center;
+    margin-top: var(--space-5);
+    padding: var(--space-3);
+    background:
+      radial-gradient(circle at center, color-mix(in srgb, var(--area) 35%, transparent) 1.4px, transparent 1.8px) 0 0 /
+        10px 10px,
+      var(--color-surface);
+    border: var(--ink-thick) solid var(--color-border);
+    box-shadow: 6px 6px 0 var(--color-border);
+    color: var(--color-text);
+    rotate: -0.8deg;
+  }
+
+  .card--flip .card__stage {
+    rotate: 0.8deg;
+  }
+
+  .card__stage :global(svg) {
+    width: 100%;
+    height: auto;
+    max-height: 26rem;
+    overflow: visible;
+  }
+
+  .card__stage[data-paused] :global(*) {
+    animation-play-state: paused !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card__stage :global(*) {
+      animation: none !important;
+    }
+  }
+
+  /* Key phrases, marked **like this** in the text, get a highlighter stroke as they come into view. */
+  .card__body :global(strong) {
+    padding: 0 0.15em;
+    background: linear-gradient(var(--color-pop), var(--color-pop)) 0 0 / 100% 100% no-repeat;
+    color: var(--color-on-pop);
+    font-weight: 900;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* Tablet: two columns, animation beside the question. */
+  @media (min-width: 48rem) {
+    .card__strip {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto 1fr auto auto auto;
+      grid-template-areas:
+        'question stage'
+        'summary stage'
+        'method finding'
+        'curiosity curiosity'
+        'facts facts';
+    }
+
+    .card__stage {
+      margin-top: 0;
+    }
+  }
+
+  /* Wide screens: the animation fills one side, the text the other; the side alternates. */
+  @media (min-width: 80rem) {
+    .card__strip {
+      grid-template-columns: 1.35fr 1fr 1fr;
+      grid-template-rows: auto 1fr auto auto;
+      grid-template-areas:
+        'stage question method'
+        'stage summary finding'
+        'stage curiosity curiosity'
+        'stage facts facts';
+    }
+
+    .card--flip .card__strip {
+      grid-template-columns: 1fr 1fr 1.35fr;
+      grid-template-areas:
+        'question method stage'
+        'summary finding stage'
+        'curiosity curiosity stage'
+        'facts facts stage';
+    }
+
+    .card__body :global(p:nth-of-type(2)) {
+      margin-top: 0;
+    }
+
+    .card__facts ul {
+      grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    }
+  }
+
+  /* Panels slide in as they scroll into view, from the side the strip leans to. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .card__strip > *,
+      .card__body :global(p) {
+        animation: panel-in linear both;
+        animation-timeline: view();
+        animation-range: entry 5% cover 25%;
+      }
+
+      .card--flip .card__strip {
+        --enter-x: 3rem;
+      }
+
+      .card__body :global(strong) {
+        animation: marker-in linear both;
+        animation-timeline: view();
+        animation-range: entry 60% cover 40%;
+      }
+    }
+  }
+
+  .card__cta {
+    display: inline-block;
+    padding: var(--space-1) var(--space-4);
+    background: var(--color-pop);
+    color: var(--color-on-pop);
+    border: var(--ink) solid var(--color-border);
+    box-shadow: 4px 4px 0 var(--color-border);
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    text-transform: uppercase;
+    transition:
+      translate var(--duration) var(--easing),
+      box-shadow var(--duration) var(--easing);
+  }
+
+  .card__cta:hover {
+    translate: -2px -2px;
+    box-shadow: 6px 6px 0 var(--color-border);
+  }
+
+  .card__cta:active {
+    translate: 4px 4px;
+    box-shadow: none;
   }
 </style>

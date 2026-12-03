@@ -12,7 +12,7 @@ const { lang } = Astro.props;
 
 <footer class="footer">
   <div class="container footer__inner">
-    <span>{SITE_NAME} · {t(lang, 'site.tagline')}</span>
+    <span><span class="footer__brand">{SITE_NAME}</span> · {t(lang, 'site.tagline')}</span>
     <a href={localePath(lang, { name: 'about' })}>{t(lang, 'nav.about')}</a>
     <a href={withBase(`${lang}/rss.xml`)}>{t(lang, 'footer.rss')}</a>
   </div>
@@ -21,19 +21,32 @@ const { lang } = Astro.props;
 <style>
   .footer {
     margin-top: var(--space-8);
-    border-top: 1px solid var(--color-border);
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
+    background: var(--color-border);
+    color: var(--color-on-ink);
+    border-top: var(--ink-thick) solid var(--color-pop);
   }
 
   .footer__inner {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2) var(--space-5);
-    padding-block: var(--space-5);
+    align-items: baseline;
+    gap: var(--space-2) var(--space-6);
+    padding-block: var(--space-6);
+    font-weight: 700;
+  }
+
+  .footer__brand {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    letter-spacing: var(--tracking-display);
+    color: var(--color-pop);
   }
 
   .footer a {
     color: inherit;
+  }
+
+  .footer a:focus-visible {
+    outline-color: var(--color-pop);
   }
 </style>

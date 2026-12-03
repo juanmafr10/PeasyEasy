@@ -4,7 +4,7 @@ import { z } from 'astro/zod';
 import { AREA_IDS } from './config/areas';
 import { EDITION_ID, editionMismatch, isStudyId } from './lib/rules';
 
-// Validation messages are in Spanish, like CONTENIDO.md and the field names.
+// Validation messages are in Spanish, like the field names.
 
 /** Entry id = path without extension, e.g. `2026-12-03-slug/es`. */
 const idFromPath = ({ entry }: { entry: string }) =>
@@ -53,8 +53,10 @@ const articleTexts = defineCollection({
   loader: glob({ pattern: '*/{es,en}.md', base: './src/content/articulos', generateId: idFromPath }),
   schema: z.strictObject({
     titulo: z.string().min(1),
+    pregunta: z.string().trim().min(1).endsWith('?', 'La pregunta debe terminar en «?»'),
     etiquetas: z.array(z.string().min(1)).default([]),
     detalles: z.array(z.string().min(1)).default([]),
+    curiosidad: z.string().trim().min(1).optional(),
   }),
 });
 

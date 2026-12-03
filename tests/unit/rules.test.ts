@@ -4,8 +4,10 @@ import {
   ARTICLE_FOLDER,
   EDITION_ID,
   bodyWarnings,
+  paragraphError,
   countWords,
   editionMismatch,
+  highlightWarning,
   isStudyId,
   pickLang,
 } from '../../src/lib/rules.ts';
@@ -87,11 +89,27 @@ test('bodyWarnings: length outside 60-120', () => {
   assert.match(bodyWarnings(words(121))[0], /121 palabras/);
 });
 
-test('bodyWarnings: several paragraphs or headings', () => {
-  assert.ok(bodyWarnings(`${words(40)}\n\n${words(40)}`).some((w) => /párrafo/.test(w)));
+test('bodyWarnings: headings', () => {
   assert.ok(bodyWarnings(`## Título\n${words(70)}`).some((w) => /encabezados/.test(w)));
-  // A single line break inside the paragraph is fine.
-  assert.deepEqual(bodyWarnings(`${words(40)}\n${words(40)}`), []);
+  assert.deepEqual(bodyWarnings(`${words(20)}\n\n${words(20)}\n\n${words(20)}`), []);
+});
+
+test('paragraphError: exactly three paragraphs separated by blank lines', () => {
+  assert.equal(paragraphError(`${words(20)}\n\n${words(20)}\n\n${words(20)}`), null);
+  // Blank lines holding spaces, or several in a row, still make one separation.
+  assert.equal(paragraphError(`\n${words(20)}\n  \n${words(20)}\n\n\n${words(20)}\n`), null);
+  assert.match(paragraphError(words(60))!, /tiene 1/);
+  // A single line break stays inside the paragraph.
+  assert.match(paragraphError(`${words(20)}\n${words(20)}\n\n${words(20)}`)!, /tiene 2/);
+  assert.match(paragraphError(`${words(15)}\n\n`.repeat(4))!, /tiene 4/);
+});
+
+test('highlightWarning: one bold sentence, in the third paragraph', () => {
+  const body = (third: string, first = words(10)) => `${first}\n\n${words(10)}\n\n${third}`;
+  assert.equal(highlightWarning(body(`**La conclusión.** ${words(10)}`)), null);
+  assert.match(highlightWarning(body(words(10)))!, /hay 0/);
+  assert.match(highlightWarning(body(`**Una.** ${words(5)} **otra**`))!, /hay 2/);
+  assert.match(highlightWarning(body(words(10), `**Fuera de sitio.** ${words(5)}`))!, /hay 1/);
 });
 
 test('pickLang: requested language first, then the others in order', () => {

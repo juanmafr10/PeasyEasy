@@ -1,6 +1,9 @@
 ---
 import '../styles/tokens.css';
 import '../styles/global.css';
+import bangersUrl from '../assets/fonts/bangers-latin-400.woff2?url';
+import nunitoUrl from '../assets/fonts/nunito-latin-wght.woff2?url';
+import Backdrop from '../components/Backdrop.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { AREA_CSS } from '../config/areas';
@@ -38,6 +41,8 @@ const xDefaultLang = langs.includes(DEFAULT_LANG) ? DEFAULT_LANG : langs[0];
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="icon" href={withBase('favicon.svg')} type="image/svg+xml" />
+    <link rel="preload" href={bangersUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={nunitoUrl} as="font" type="font/woff2" crossorigin />
     <link rel="sitemap" href={withBase('sitemap-index.xml')} />
     <link
       rel="alternate"
@@ -73,6 +78,7 @@ const xDefaultLang = langs.includes(DEFAULT_LANG) ? DEFAULT_LANG : langs[0];
     <style is:inline set:html={AREA_CSS}></style>
   </head>
   <body>
+    <Backdrop />
     <a class="skip-link" href="#main">{t(lang, 'nav.skip')}</a>
     <Header lang={lang} route={route} />
     <main id="main" class="container">

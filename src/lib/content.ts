@@ -1,6 +1,7 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
+import { hasAnimation } from '../animations';
 import { LANGS, type Lang } from '../config/site';
-import { ARTICLE_FOLDER, EDITION_ID, bodyWarnings, pickLang } from './rules';
+import { ARTICLE_FOLDER, EDITION_ID, bodyWarnings, highlightWarning, paragraphError, pickLang } from './rules';
 
 export type ArticleMeta = CollectionEntry<'articleMeta'>['data'];
 export type ArticleText = CollectionEntry<'articleTexts'>;
@@ -64,6 +65,8 @@ export async function getArticles(lang: Lang): Promise<Article[]> {
       errors.push(`articulos/${id}: la fecha de la carpeta no coincide con fecha_publicacion (${published})`);
     }
 
+    if (!hasAnimation(id)) errors.push(`articulos/${id}: falta su animación en src/animations/${id}.astro`);
+
     const byLang = textsByFolder.get(id) ?? {};
     const shown = pickLang(byLang, lang, LANGS);
     if (!shown) {
@@ -72,8 +75,15 @@ export async function getArticles(lang: Lang): Promise<Article[]> {
     }
     for (const text of Object.values(byLang)) {
       const where = text.filePath ?? text.id;
-      if (!text.body?.trim()) errors.push(`${where}: el texto está vacío`);
-      else warnings.push(...bodyWarnings(text.body).map((w) => `${where}: ${w}`));
+      if (!text.body?.trim()) {
+        errors.push(`${where}: el texto está vacío`);
+        continue;
+      }
+      const paragraphs = paragraphError(text.body);
+      if (paragraphs) errors.push(`${where}: ${paragraphs}`);
+      warnings.push(...bodyWarnings(text.body).map((w) => `${where}: ${w}`));
+      const highlight = highlightWarning(text.body);
+      if (highlight) warnings.push(`${where}: ${highlight}`);
     }
     articles.push({
       id,

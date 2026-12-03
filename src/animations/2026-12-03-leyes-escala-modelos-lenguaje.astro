@@ -1,0 +1,120 @@
+---
+// Ever bigger models pop onto a log-log chart, each with lower error, and the straight trend line draws itself.
+import type { Lang } from '../config/site';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const text = {
+  es: { x: 'tamaño del modelo →', y: 'error', note: 'más grande, menos error' },
+  en: { x: 'model size →', y: 'error', note: 'bigger, fewer errors' },
+}[lang];
+
+const [X0, Y0, X1, Y1] = [85, 60, 345, 225];
+const models = [5, 7, 9, 11, 14, 17].map((r, i, all) => {
+  const t = i / (all.length - 1);
+  return { x: X0 + t * (X1 - X0), y: Y0 + t * (Y1 - Y0), r };
+});
+const xTicks = [90, 150, 210, 270, 330];
+const yTicks = [60, 110, 160, 210];
+---
+
+<svg viewBox="0 0 400 300" class="anim">
+  <path class="axis" d="M50 25 V250 H385" />
+  {xTicks.map((x) => <line class="tick" x1={x} y1="250" x2={x} y2="258" />)}
+  {yTicks.map((y) => <line class="tick" x1="42" y1={y} x2="50" y2={y} />)}
+  <text class="axis-label" x="218" y="285">{text.x}</text>
+  <text class="axis-label" x="28" y="140" transform="rotate(-90 28 140)">{text.y}</text>
+
+  <line class="trend" x1={X0 - 15} y1={Y0 - 9.5} x2={X1 + 20} y2={Y1 + 12.7} pathLength="1" />
+  {models.map(({ x, y, r }, i) => <circle class="model" cx={x} cy={y} r={r} style={`--i: ${i}`} />)}
+
+  <g class="note">
+    <rect x="180" y="22" width="212" height="34" />
+    <text x="286" y="46">{text.note}</text>
+  </g>
+</svg>
+
+<style>
+  .anim {
+    --loop: 9s;
+  }
+
+  .axis {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 4;
+  }
+
+  .tick {
+    stroke: currentColor;
+    stroke-width: 3;
+  }
+
+  .axis-label {
+    fill: currentColor;
+    font-family: var(--font-display);
+    font-size: 18px;
+    letter-spacing: 0.05em;
+    text-anchor: middle;
+  }
+
+  .trend {
+    stroke: var(--color-pop-alt);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    animation: sl-draw var(--loop) ease-in-out infinite;
+  }
+
+  .model {
+    fill: var(--area);
+    stroke: currentColor;
+    stroke-width: 3;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sl-pop var(--loop) infinite both;
+    animation-delay: calc(var(--i) * 0.45s);
+  }
+
+  .note rect {
+    fill: var(--color-pop);
+    stroke: currentColor;
+    stroke-width: 3;
+  }
+
+  .note text {
+    fill: var(--color-on-pop);
+    font-family: var(--font-display);
+    font-size: 19px;
+    letter-spacing: 0.04em;
+    text-anchor: middle;
+  }
+
+  .note {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sl-note var(--loop) var(--easing-pop) infinite;
+  }
+
+  @keyframes sl-pop {
+    0% { scale: 0; opacity: 0; }
+    3% { scale: 1.35; opacity: 1; }
+    5%, 84% { scale: 1; opacity: 1; }
+    90%, 100% { scale: 0; opacity: 0; }
+  }
+
+  @keyframes sl-draw {
+    0%, 42% { stroke-dashoffset: 1; }
+    56%, 88% { stroke-dashoffset: 0; }
+    94%, 100% { stroke-dashoffset: 1; }
+  }
+
+  @keyframes sl-note {
+    0%, 56% { scale: 0; rotate: -8deg; }
+    62%, 88% { scale: 1; rotate: -3deg; }
+    94%, 100% { scale: 0; rotate: -8deg; }
+  }
+</style>

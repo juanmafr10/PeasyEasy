@@ -20,11 +20,11 @@ const title = editionTitle(edition.id, lang);
   <h1 class="page-title">{title}</h1>
   <p class="page-lead">{editionRange(edition.id, lang)} · {tArticles(lang, edition.articles.length)}</p>
   {edition.intro && <EditionIntro intro={edition.intro} />}
-  <ul class="stack">
+  <ul class="strips">
     {
-      edition.articles.map((article) => (
+      edition.articles.map((article, i) => (
         <li>
-          <ArticleCard article={article} lang={lang} />
+          <ArticleCard article={article} lang={lang} flip={i % 2 === 1} />
         </li>
       ))
     }

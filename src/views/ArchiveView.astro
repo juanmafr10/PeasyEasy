@@ -19,10 +19,10 @@ const title = t(lang, 'archive.title');
   <h1 class="page-title">{title}</h1>
   <p class="page-lead">{t(lang, 'archive.intro')}</p>
   <ArchiveFilters lang={lang} total={articles.length} />
-  <ul class="stack">
+  <ul class="panels panels--compact">
     {
-      articles.map((article) => (
-        <li data-filter-item data-area={article.meta.area} data-nivel={article.meta.nivel}>
+      articles.map((article, i) => (
+        <li data-filter-item data-area={article.meta.area} data-nivel={article.meta.nivel} style={`--i: ${Math.min(i, 8)}`}>
           <ArticleCard article={article} lang={lang} variant="compact" />
         </li>
       ))

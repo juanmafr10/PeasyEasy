@@ -41,28 +41,34 @@ const { lang, route } = Astro.props;
 <style>
   .lang {
     display: flex;
-    gap: var(--space-1);
+    border: var(--ink) solid var(--color-border);
+    box-shadow: var(--shadow);
     font-size: var(--text-sm);
+    font-weight: 900;
   }
 
   .lang a,
   .lang__current {
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-pill);
+    padding: var(--space-1) var(--space-3);
+  }
+
+  .lang > * + * {
+    border-inline-start: var(--ink) solid var(--color-border);
   }
 
   .lang a {
-    color: var(--color-text-muted);
+    color: var(--color-text);
+    background: var(--color-surface);
     text-decoration: none;
+    transition: background var(--duration) var(--easing);
   }
 
   .lang a:hover {
-    color: var(--color-text);
     background: var(--color-chip);
   }
 
   .lang__current {
-    font-weight: 600;
-    background: var(--color-chip);
+    background: var(--color-pop);
+    color: var(--color-on-pop);
   }
 </style>

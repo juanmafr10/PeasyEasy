@@ -1,0 +1,184 @@
+---
+// Players drop coins into a common fund; once it reaches the threshold the storm clears.
+import type { Lang } from '../config/site';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const label = { es: 'fondo común', en: 'common fund' }[lang];
+
+const players = [50, 110, 290, 350];
+const coinPath = (x: number) => `M${x} 215 Q${x < 200 ? 130 : 270} 90 200 165`;
+const rays = Array.from({ length: 8 }, (_, i) => i * 45);
+---
+
+<svg viewBox="0 0 400 300" class="anim">
+  <g class="sun">
+    <g class="sun__rays">
+      {rays.map((deg) => <line x1="200" y1="10" x2="200" y2="-6" transform={`rotate(${deg} 200 55)`} />)}
+    </g>
+    <circle cx="200" cy="55" r="28" />
+  </g>
+
+  <g class="storm">
+    <path
+      class="storm__cloud"
+      d="M135 75 a25 25 0 0 1 20 -38 a32 32 0 0 1 58 -10 a28 28 0 0 1 50 18 a22 22 0 0 1 2 30 z"
+    />
+    <path class="storm__bolt" d="M205 78 l-16 30 h14 l-10 28 l28 -38 h-14 l12 -20 z" />
+  </g>
+
+  <rect class="fill" x="164" y="180" width="72" height="86" />
+  <path class="jar" d="M160 150 v120 h80 v-120" />
+  <line class="goal" x1="146" y1="180" x2="254" y2="180" />
+
+  {
+    players.map((x) => (
+      <g class="player">
+        <path class="player__body" d={`M${x - 20} 270 l6 -50 h28 l6 50 z`} />
+        <circle class="player__head" cx={x} cy="204" r="14" />
+      </g>
+    ))
+  }
+  {players.map((x, i) => <circle class="coin" r="9" style={`offset-path: path('${coinPath(x)}'); --i: ${i}`} />)}
+
+  <text class="label" x="200" y="293">{label}</text>
+</svg>
+
+<style>
+  .anim {
+    --loop: 9s;
+  }
+
+  .sun circle {
+    fill: var(--color-pop);
+    stroke: currentColor;
+    stroke-width: 3;
+  }
+
+  .sun__rays line {
+    stroke: var(--color-pop);
+    stroke-width: 6;
+    stroke-linecap: round;
+  }
+
+  .sun {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: cc-sun-in var(--loop) ease-out infinite;
+  }
+
+  .sun__rays {
+    transform-origin: 200px 55px;
+    animation: cc-spin 12s linear infinite;
+  }
+
+  .storm {
+    opacity: 0;
+    animation: cc-storm-out var(--loop) ease-in-out infinite;
+  }
+
+  .storm__cloud {
+    fill: var(--color-text-muted);
+    stroke: currentColor;
+    stroke-width: 3;
+  }
+
+  .storm__bolt {
+    fill: var(--color-pop);
+    stroke: currentColor;
+    stroke-width: 2;
+    opacity: 0;
+    animation: cc-flicker var(--loop) linear infinite;
+  }
+
+  .jar {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 5;
+    stroke-linejoin: round;
+  }
+
+  .fill {
+    fill: var(--area);
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: cc-fill-up var(--loop) ease-out infinite;
+  }
+
+  .goal {
+    stroke: var(--color-pop-alt);
+    stroke-width: 4;
+    stroke-dasharray: 8 6;
+  }
+
+  .player__body {
+    fill: var(--area);
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linejoin: round;
+  }
+
+  .player__head {
+    fill: var(--color-surface);
+    stroke: currentColor;
+    stroke-width: 3;
+  }
+
+  .coin {
+    fill: var(--color-pop);
+    stroke: currentColor;
+    stroke-width: 3;
+    opacity: 0;
+    offset-rotate: 0deg;
+    animation: cc-drop var(--loop) ease-in infinite both;
+    animation-delay: calc(var(--i) * var(--loop) / 10);
+  }
+
+  .label {
+    fill: currentColor;
+    font-family: var(--font-display);
+    font-size: 18px;
+    letter-spacing: 0.05em;
+    text-anchor: middle;
+  }
+
+  @keyframes cc-drop {
+    0% { offset-distance: 0%; opacity: 0; }
+    2% { offset-distance: 0%; opacity: 1; }
+    11% { offset-distance: 100%; opacity: 1; }
+    12%, 100% { offset-distance: 100%; opacity: 0; }
+  }
+
+  @keyframes cc-fill-up {
+    0%, 12% { scale: 1 0; }
+    14%, 22% { scale: 1 0.25; }
+    24%, 32% { scale: 1 0.5; }
+    34%, 42% { scale: 1 0.75; }
+    44%, 90% { scale: 1 1; }
+    96%, 100% { scale: 1 0; }
+  }
+
+  @keyframes cc-storm-out {
+    0%, 44% { opacity: 1; translate: 0 0; }
+    54%, 92% { opacity: 0; translate: 0 -90px; }
+    98%, 100% { opacity: 1; translate: 0 0; }
+  }
+
+  @keyframes cc-flicker {
+    0%, 7%, 9.5%, 24%, 26.5%, 37%, 39.5%, 100% { opacity: 0; }
+    8%, 25%, 38% { opacity: 1; }
+  }
+
+  @keyframes cc-sun-in {
+    0%, 46% { opacity: 0; scale: 0.3; }
+    54%, 90% { opacity: 1; scale: 1; }
+    96%, 100% { opacity: 0; scale: 0.3; }
+  }
+
+  @keyframes cc-spin {
+    to { rotate: 360deg; }
+  }
+</style>

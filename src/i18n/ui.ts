@@ -41,7 +41,8 @@ const es = {
   'article.peerReviewYes': 'Sí',
   'article.peerReviewNo': 'No, es un preprint',
   'article.code': 'Código y datos',
-  'article.details': 'Detalles',
+  'article.details': 'Datos rápidos',
+  'article.curiosity': '¡Curiosidad!',
   'article.tags': 'Etiquetas',
 
   'badge.preprint': 'Preprint',
@@ -102,7 +103,8 @@ const en: Record<keyof typeof es, string> = {
   'article.peerReviewYes': 'Yes',
   'article.peerReviewNo': 'No, it is a preprint',
   'article.code': 'Code and data',
-  'article.details': 'Details',
+  'article.details': 'Quick facts',
+  'article.curiosity': 'Fun fact!',
   'article.tags': 'Tags',
 
   'badge.preprint': 'Preprint',

@@ -21,24 +21,31 @@ const [latest, ...previous] = editions;
 ---
 
 <Base lang={lang} route={{ name: 'home' }}>
-  <h1 class="page-title">{t(lang, 'site.tagline')}</h1>
-  <p class="page-lead">{t(lang, 'site.description')}</p>
+  <header class="hero">
+    <h1 class="hero__title">{t(lang, 'site.tagline')}</h1>
+    <p class="hero__lead">{t(lang, 'site.description')}</p>
+  </header>
 
   {!latest && <p>{t(lang, 'home.empty')}</p>}
 
   {
     latest && (
       <section aria-labelledby="latest">
-        <p class="eyebrow">{t(lang, 'home.latest')}</p>
-        <h2 id="latest" class="edition-title">
-          <a href={localePath(lang, { name: 'edition', param: latest.id })}>{editionTitle(latest.id, lang)}</a>
-        </h2>
-        <p class="edition-range">{editionRange(latest.id, lang)}</p>
+        <div class="edition-head">
+          <div>
+            <p class="caption">{t(lang, 'home.latest')}</p>
+            <h2 id="latest" class="edition-title">
+              <a href={localePath(lang, { name: 'edition', param: latest.id })}>{editionTitle(latest.id, lang)}</a>
+            </h2>
+            <p class="edition-range">{editionRange(latest.id, lang)}</p>
+          </div>
+          <span class="burst" aria-hidden="true">#{Number(latest.id.slice(-2))}</span>
+        </div>
         {latest.intro && <EditionIntro intro={latest.intro} />}
-        <ul class="stack">
-          {latest.articles.map((article) => (
+        <ul class="strips">
+          {latest.articles.map((article, i) => (
             <li>
-              <ArticleCard article={article} lang={lang} headingLevel={3} />
+              <ArticleCard article={article} lang={lang} headingLevel={3} flip={i % 2 === 1} />
             </li>
           ))}
         </ul>
@@ -49,24 +56,26 @@ const [latest, ...previous] = editions;
   {
     previous.length > 0 && (
       <section aria-labelledby="previous" class="previous">
-        <h2 id="previous">{t(lang, 'home.previous')}</h2>
-        {previous.slice(0, MAX_PREVIOUS).map((edition) => (
-          <div class="previous__edition">
-            <h3>
-              <a href={localePath(lang, { name: 'edition', param: edition.id })}>{editionTitle(edition.id, lang)}</a>
-            </h3>
-            <ul>
-              {edition.articles.map((article) => (
-                <li data-area={article.meta.area}>
-                  <a href={localePath(lang, { name: 'article', param: article.id })} lang={article.textLang}>
-                    {article.text.data.titulo}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-        <p>
+        <h2 id="previous" class="previous__title">{t(lang, 'home.previous')}</h2>
+        <ul class="panels panels--compact">
+          {previous.slice(0, MAX_PREVIOUS).map((edition, i) => (
+            <li class="previous__edition" style={`--i: ${i}`}>
+              <h3>
+                <a href={localePath(lang, { name: 'edition', param: edition.id })}>{editionTitle(edition.id, lang)}</a>
+              </h3>
+              <ul>
+                {edition.articles.map((article) => (
+                  <li data-area={article.meta.area}>
+                    <a href={localePath(lang, { name: 'article', param: article.id })} lang={article.textLang}>
+                      {article.text.data.titulo}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+        <p class="previous__more">
           <a href={localePath(lang, { name: 'archive' })}>{t(lang, 'home.toArchive')}</a>
         </p>
       </section>
@@ -75,41 +84,156 @@ const [latest, ...previous] = editions;
 </Base>
 
 <style>
-  .eyebrow {
-    margin: var(--space-6) 0 0;
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+  .hero {
+    display: grid;
+    gap: var(--space-5);
+    padding-block: clamp(2.5rem, 6vw, 6rem) clamp(2rem, 5vw, 4.5rem);
+  }
+
+  .hero__title {
+    max-width: 14ch;
+    margin: 0;
+    font-size: var(--text-hero);
+    line-height: 0.95;
+    text-shadow:
+      4px 4px 0 var(--color-pop),
+      8px 8px 0 var(--color-pop-alt);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__title {
+      animation: slam 600ms var(--easing-pop) both;
+    }
+
+    .hero__lead {
+      animation: pop-in 480ms var(--easing-pop) 250ms both;
+    }
+  }
+
+  @keyframes slam {
+    from {
+      opacity: 0;
+      scale: 1.4;
+      rotate: -4deg;
+    }
+  }
+
+  .hero__lead {
+    justify-self: start;
+    max-width: 38rem;
+    margin: 0;
+    padding: var(--space-3) var(--space-5);
+    background: var(--color-pop);
+    color: var(--color-on-pop);
+    border: var(--ink) solid var(--color-border);
+    box-shadow: var(--shadow-lg);
+    font-size: var(--text-lg);
+    font-weight: 800;
+    rotate: -1deg;
+  }
+
+  @media (min-width: 64rem) {
+    .hero {
+      grid-template-columns: 1.4fr 1fr;
+      align-items: end;
+    }
+
+    .hero__lead {
+      margin-bottom: var(--space-5);
+      rotate: 2deg;
+    }
+  }
+
+  .edition-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5);
+    margin-bottom: var(--space-5);
+  }
+
+  .caption {
+    margin: 0;
+    rotate: -2deg;
   }
 
   .edition-title {
-    margin: var(--space-1) 0 0;
-    font-size: var(--text-xl);
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-2xl);
   }
 
   .edition-title a {
     color: inherit;
-    text-decoration: none;
+    font-weight: inherit;
+    text-decoration: underline 0.1em transparent;
+    transition: text-decoration-color var(--duration) var(--easing);
   }
 
   .edition-title a:hover {
-    text-decoration: underline;
+    text-decoration-color: var(--color-pop-alt);
   }
 
   .edition-range {
-    margin: 0 0 var(--space-5);
+    margin: 0;
     color: var(--color-text-muted);
-    font-size: var(--text-sm);
+    font-weight: 700;
+  }
+
+  /* Comic starburst with the week number. */
+  .burst {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: clamp(4.5rem, 2.5rem + 6vw, 9rem);
+    aspect-ratio: 1;
+    background: var(--color-pop-alt);
+    color: var(--color-on-pop);
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 0.8rem + 2vw, 2.75rem);
+    clip-path: polygon(
+      50% 0%, 61% 18%, 80% 8%, 78% 30%, 100% 32%, 84% 50%, 100% 68%, 78% 70%,
+      80% 92%, 61% 82%, 50% 100%, 39% 82%, 20% 92%, 22% 70%, 0% 68%, 16% 50%,
+      0% 32%, 22% 30%, 20% 8%, 39% 18%
+    );
+    rotate: 12deg;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .burst {
+      animation: wobble 3s ease-in-out infinite;
+    }
+  }
+
+  @keyframes wobble {
+    50% {
+      rotate: -6deg;
+      scale: 1.08;
+    }
   }
 
   .previous {
     margin-top: var(--space-8);
   }
 
+  .previous__title {
+    font-size: var(--text-2xl);
+    text-shadow: 3px 3px 0 var(--color-pop);
+  }
+
+  .previous__edition {
+    padding: var(--space-4) var(--space-5);
+    background: var(--color-surface);
+    border: var(--ink) solid var(--color-border);
+    box-shadow: var(--shadow);
+  }
+
   .previous__edition h3 {
-    margin-bottom: var(--space-2);
-    font-size: var(--text-base);
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-xl);
+  }
+
+  .previous__edition h3 a {
+    color: inherit;
   }
 
   .previous__edition ul {
@@ -118,6 +242,11 @@ const [latest, ...previous] = editions;
   }
 
   .previous__edition li::marker {
+    content: '■  ';
     color: var(--area);
+  }
+
+  .previous__more {
+    margin-top: var(--space-6);
   }
 </style>

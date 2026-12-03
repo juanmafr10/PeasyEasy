@@ -1,0 +1,174 @@
+---
+// A message crosses a ring network in 4 hops; a few random shortcuts appear and it takes 1.
+import type { Lang } from '../config/site';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const labels = { es: ['4 saltos', '1 salto'], en: ['4 hops', '1 hop'] }[lang];
+
+const N = 16;
+const [CX, CY, R] = [200, 150, 115];
+const nodes = Array.from({ length: N }, (_, i) => {
+  const angle = -Math.PI / 2 + (i * 2 * Math.PI) / N;
+  return { x: +(CX + R * Math.cos(angle)).toFixed(1), y: +(CY + R * Math.sin(angle)).toFixed(1) };
+});
+// Each node links to its 2 nearest neighbors on each side; some of those links get rewired.
+const rewired = new Set(['4-6', '10-12', '13-15']);
+const links = nodes.flatMap((_, i) =>
+  [1, 2].map((k) => ({ a: nodes[i], b: nodes[(i + k) % N], rewired: rewired.has(`${i}-${(i + k) % N}`) })),
+);
+const shortcuts = [
+  [0, 8],
+  [2, 11],
+  [5, 13],
+].map(([a, b]) => ({ a: nodes[a], b: nodes[b] }));
+---
+
+<svg viewBox="0 0 400 300" class="anim">
+  {links.map(({ a, b, rewired }) => <line class:list={['link', { 'link--rewired': rewired }]} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />)}
+  {
+    shortcuts.map(({ a, b }, i) => (
+      <line class="shortcut" x1={a.x} y1={a.y} x2={b.x} y2={b.y} pathLength="1" style={`--i: ${i}`} />
+    ))
+  }
+  {nodes.map(({ x, y }, i) => <circle class:list={['node', { 'node--start': i === 0, 'node--end': i === 8 }]} cx={x} cy={y} r="9" />)}
+  <circle class="msg msg--ring" r="7" />
+  <circle class="msg msg--shortcut" r="7" />
+  <g class="label label--ring">
+    <rect x="12" y="250" width="120" height="36" />
+    <text x="72" y="275">{labels[0]}</text>
+  </g>
+  <g class="label label--shortcut">
+    <rect x="12" y="250" width="120" height="36" />
+    <text x="72" y="275">{labels[1]}</text>
+  </g>
+</svg>
+
+<style>
+  .anim {
+    --loop: 10s;
+  }
+
+  .link {
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+
+  .link--rewired {
+    opacity: 0.25;
+    animation: sw-rewire var(--loop) ease-in-out infinite;
+  }
+
+  .shortcut {
+    stroke: var(--area);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    animation: sw-draw var(--loop) ease-out infinite both;
+    animation-delay: calc(var(--i) * 0.35s);
+  }
+
+  .node {
+    fill: var(--color-surface);
+    stroke: currentColor;
+    stroke-width: 3;
+  }
+
+  .node--start,
+  .node--end {
+    fill: var(--color-pop);
+  }
+
+  .node--end {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sw-hit var(--loop) ease-out infinite;
+  }
+
+  .msg {
+    fill: var(--color-pop-alt);
+    stroke: currentColor;
+    stroke-width: 3;
+    opacity: 0;
+    offset-rotate: 0deg;
+  }
+
+  .msg--ring {
+    offset-path: path('M200 35 A115 115 0 0 1 200 265');
+    animation: sw-travel-ring var(--loop) ease-in-out infinite;
+  }
+
+  .msg--shortcut {
+    offset-path: path('M200 35 L200 265');
+    animation: sw-travel-shortcut var(--loop) ease-in infinite;
+  }
+
+  .label rect {
+    fill: var(--color-pop);
+    stroke: currentColor;
+    stroke-width: 3;
+  }
+
+  .label text {
+    fill: var(--color-on-pop);
+    font-family: var(--font-display);
+    font-size: 22px;
+    letter-spacing: 0.04em;
+    text-anchor: middle;
+  }
+
+  .label--ring {
+    opacity: 0;
+    animation: sw-show-ring-label var(--loop) infinite;
+  }
+
+  .label--shortcut {
+    animation: sw-show-shortcut-label var(--loop) infinite;
+  }
+
+  @keyframes sw-draw {
+    0%, 38% { stroke-dashoffset: 1; }
+    50%, 94% { stroke-dashoffset: 0; }
+    100% { stroke-dashoffset: 1; }
+  }
+
+  @keyframes sw-rewire {
+    0%, 38% { opacity: 1; }
+    50%, 94% { opacity: 0.25; }
+    100% { opacity: 1; }
+  }
+
+  @keyframes sw-travel-ring {
+    0%, 4% { offset-distance: 0%; opacity: 0; }
+    6% { opacity: 1; }
+    32% { offset-distance: 100%; opacity: 1; }
+    36%, 100% { offset-distance: 100%; opacity: 0; }
+  }
+
+  @keyframes sw-travel-shortcut {
+    0%, 56% { offset-distance: 0%; opacity: 0; }
+    58% { offset-distance: 0%; opacity: 1; }
+    66% { offset-distance: 100%; opacity: 1; }
+    70%, 100% { offset-distance: 100%; opacity: 0; }
+  }
+
+  @keyframes sw-hit {
+    0%, 31%, 36%, 65%, 70%, 100% { scale: 1; }
+    33%, 67% { scale: 1.6; }
+  }
+
+  @keyframes sw-show-ring-label {
+    0%, 30% { opacity: 0; }
+    33%, 52% { opacity: 1; }
+    55%, 100% { opacity: 0; }
+  }
+
+  @keyframes sw-show-shortcut-label {
+    0%, 64% { opacity: 0; }
+    67%, 93% { opacity: 1; }
+    96%, 100% { opacity: 0; }
+  }
+</style>

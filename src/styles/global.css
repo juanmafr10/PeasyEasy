@@ -10,12 +10,20 @@ html {
 }
 
 body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
   margin: 0;
+  /* The animated halftone, network and rays are drawn by Backdrop.astro. */
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-ui);
   font-size: var(--text-base);
   line-height: var(--leading);
+}
+
+main {
+  flex: 1;
 }
 
 /* Cross-document view transitions: a soft fade between pages and languages. */
@@ -33,6 +41,9 @@ body {
 h1,
 h2,
 h3 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: var(--tracking-display);
   line-height: var(--leading-tight);
   text-wrap: balance;
 }
@@ -43,23 +54,28 @@ p {
 
 a {
   color: var(--color-link);
+  font-weight: 700;
+  text-decoration-thickness: 2px;
   text-underline-offset: 0.15em;
 }
 
 a:hover {
-  text-decoration-thickness: 2px;
+  text-decoration-thickness: 4px;
 }
 
 :focus-visible {
   outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
-  border-radius: 2px;
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--color-pop);
+  color: var(--color-on-pop);
 }
 
 .container {
-  max-width: var(--measure);
+  width: min(100% - 2 * var(--gutter), var(--page-max));
   margin-inline: auto;
-  padding-inline: var(--space-4);
 }
 
 .visually-hidden {
@@ -80,8 +96,9 @@ a:hover {
   left: var(--space-2);
   z-index: 10;
   padding: var(--space-2) var(--space-3);
-  background: var(--color-surface);
-  border-radius: var(--radius);
+  background: var(--color-pop);
+  color: var(--color-on-pop);
+  border: var(--ink) solid var(--color-border);
   transform: translateY(-200%);
 }
 
@@ -90,19 +107,105 @@ a:hover {
 }
 
 .page-title {
+  margin-block: var(--space-7) var(--space-3);
   font-size: var(--text-2xl);
-  margin-block: var(--space-6) var(--space-2);
+  text-shadow: 3px 3px 0 var(--color-pop);
 }
 
 .page-lead {
-  color: var(--color-text-muted);
+  max-width: var(--measure);
   margin-block: 0 var(--space-6);
+  color: var(--color-text-muted);
+  font-size: var(--text-lg);
+  font-weight: 600;
 }
 
-.stack {
+/* Narration box: the rectangular caption of a comic panel. */
+.caption {
+  display: inline-block;
+  padding: var(--space-1) var(--space-3);
+  background: var(--color-pop);
+  color: var(--color-on-pop);
+  border: var(--ink) solid var(--color-border);
+  box-shadow: var(--shadow);
+  font-size: var(--text-sm);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Comic page: panels fill the screen width, slightly tilted, and pop in. */
+.panels {
   display: grid;
-  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--panel-min)), 1fr));
+  gap: clamp(1.5rem, 3vw, 2.75rem);
+  align-items: start;
   padding: 0;
   margin: 0;
   list-style: none;
+}
+
+.panels--compact {
+  --panel-min: 18rem;
+}
+
+.panels > li {
+  rotate: calc(var(--tilt) * -1);
+}
+
+.panels > li:nth-child(even) {
+  rotate: var(--tilt);
+}
+
+.panels > li:nth-child(3n) {
+  rotate: calc(var(--tilt) * -0.4);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panels > li {
+    animation: pop-in 480ms var(--easing-pop) both;
+    animation-delay: calc(var(--i, 0) * 90ms);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.85;
+    translate: 0 1.5rem;
+  }
+}
+
+/* Feed of comic strips: they alternate sides, so the page zigzags as it scrolls. */
+.strips {
+  display: grid;
+  gap: clamp(3.5rem, 7vw, 6rem);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+@media (min-width: 64rem) {
+  .strips > li {
+    margin-inline-end: 4%;
+  }
+
+  .strips > li:nth-child(even) {
+    margin-inline: 4% 0;
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    translate: var(--enter-x, -3rem) 0;
+  }
+}
+
+/* The text keeps its panel color until the marker is behind it. */
+@keyframes marker-in {
+  from {
+    background-size: 0% 100%;
+    color: inherit;
+  }
 }

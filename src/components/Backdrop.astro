@@ -1,0 +1,235 @@
+---
+// Animated page background. Three styles cross-fade: the one shown follows
+// `data-backdrop` on <html>, set from the article strip in the middle of the screen.
+---
+
+<div class="backdrop" aria-hidden="true">
+  <div class="layer layer--halftone">
+    <div class="dots dots--a"></div>
+    <div class="dots dots--b"></div>
+    <span class="shape shape--burst" style="--x: 8%; --y: 18%; --s: 5rem; --d: 22s"></span>
+    <span class="shape shape--burst shape--alt" style="--x: 86%; --y: 62%; --s: 7rem; --d: 28s"></span>
+    <span class="shape shape--bolt" style="--x: 92%; --y: 12%; --s: 4rem; --d: 18s"></span>
+    <span class="shape shape--bolt shape--alt" style="--x: 4%; --y: 78%; --s: 3.5rem; --d: 24s"></span>
+  </div>
+  <canvas class="layer layer--network" data-network></canvas>
+  <div class="layer layer--rays"><div class="rays"></div></div>
+</div>
+
+<script>
+  const root = document.documentElement;
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // Pick the backdrop of the strip that crosses the middle of the viewport.
+  const strips = document.querySelectorAll<HTMLElement>('[data-backdrop]');
+  if (strips.length) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const active = entries.filter((e) => e.isIntersecting).at(-1);
+        if (active) root.dataset.backdrop = (active.target as HTMLElement).dataset.backdrop;
+      },
+      { rootMargin: '-45% 0px -45% 0px' },
+    );
+    strips.forEach((strip) => observer.observe(strip));
+  }
+
+  // Particle network: points drift, link up when close and lean toward the pointer.
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-network]')!;
+  const ctx = canvas.getContext('2d')!;
+  const style = getComputedStyle(canvas);
+  const LINK = 140;
+  let points: { x: number; y: number; vx: number; vy: number }[] = [];
+  let pointer = { x: -1e4, y: -1e4 };
+  let frame = 0;
+
+  const resize = () => {
+    const dpr = Math.min(devicePixelRatio, 2);
+    canvas.width = innerWidth * dpr;
+    canvas.height = innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const count = Math.min(90, Math.round((innerWidth * innerHeight) / 16000));
+    points = Array.from({ length: count }, () => ({
+      x: Math.random() * innerWidth,
+      y: Math.random() * innerHeight,
+      vx: (Math.random() - 0.5) * 0.5,
+      vy: (Math.random() - 0.5) * 0.5,
+    }));
+  };
+
+  const draw = () => {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    ctx.strokeStyle = ctx.fillStyle = style.color;
+    for (const p of points) {
+      const dx = pointer.x - p.x;
+      const dy = pointer.y - p.y;
+      const near = Math.hypot(dx, dy) < 200;
+      p.vx = (p.vx + (near ? dx * 0.00004 : 0)) * 0.995 + (Math.random() - 0.5) * 0.02;
+      p.vy = (p.vy + (near ? dy * 0.00004 : 0)) * 0.995 + (Math.random() - 0.5) * 0.02;
+      p.x = (p.x + p.vx + innerWidth) % innerWidth;
+      p.y = (p.y + p.vy + innerHeight) % innerHeight;
+    }
+    for (let i = 0; i < points.length; i++) {
+      const a = points[i];
+      for (let j = i + 1; j < points.length; j++) {
+        const b = points[j];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (d < LINK) {
+          ctx.globalAlpha = 1 - d / LINK;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+    for (const p of points) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  };
+
+  const loop = () => {
+    draw();
+    frame = requestAnimationFrame(loop);
+  };
+
+  // Only animate while the network is the visible backdrop and the tab is shown.
+  const update = () => {
+    cancelAnimationFrame(frame);
+    if (root.dataset.backdrop !== 'network' || document.hidden) return;
+    if (reduceMotion.matches) draw();
+    else loop();
+  };
+
+  resize();
+  addEventListener('resize', () => {
+    resize();
+    update();
+  });
+  addEventListener('pointermove', (e) => (pointer = { x: e.clientX, y: e.clientY }), { passive: true });
+  document.addEventListener('visibilitychange', update);
+  reduceMotion.addEventListener('change', update);
+  new MutationObserver(update).observe(root, { attributeFilter: ['data-backdrop', 'data-theme'] });
+  update();
+</script>
+
+<style>
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .layer {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 900ms var(--easing);
+  }
+
+  :global(:root:not([data-backdrop])) .layer--halftone,
+  :global(:root[data-backdrop='halftone']) .layer--halftone,
+  :global(:root[data-backdrop='network']) .layer--network,
+  :global(:root[data-backdrop='rays']) .layer--rays {
+    opacity: 1;
+  }
+
+  /* Two dot grids drifting against each other make moving moiré waves.
+     The drift is a multiple of both grid sizes (14 and 17px), so the loop has no seam. */
+  .dots {
+    position: absolute;
+    inset: -50%;
+    background: radial-gradient(circle at center, var(--color-dots) 1.6px, transparent 2px) 0 0 / 14px 14px;
+    animation: backdrop-drift 60s linear infinite;
+  }
+
+  .dots--b {
+    background-size: 17px 17px;
+    opacity: 0.8;
+    animation-direction: reverse;
+    animation-duration: 75s;
+  }
+
+  .shape {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: var(--s);
+    aspect-ratio: 1;
+    background: var(--color-pop);
+    opacity: 0.35;
+    animation: backdrop-float var(--d) ease-in-out infinite;
+  }
+
+  .shape--alt {
+    background: var(--color-pop-alt);
+    animation-direction: alternate-reverse;
+  }
+
+  .shape--burst {
+    clip-path: polygon(
+      50% 0%, 61% 18%, 80% 8%, 78% 30%, 100% 32%, 84% 50%, 100% 68%, 78% 70%,
+      80% 92%, 61% 82%, 50% 100%, 39% 82%, 20% 92%, 22% 70%, 0% 68%, 16% 50%,
+      0% 32%, 22% 30%, 20% 8%, 39% 18%
+    );
+  }
+
+  .shape--bolt {
+    clip-path: polygon(55% 0%, 15% 55%, 45% 55%, 30% 100%, 85% 40%, 55% 40%, 75% 0%);
+  }
+
+  .layer--network {
+    width: 100%;
+    height: 100%;
+    color: var(--color-network);
+  }
+
+  /* Comic speed lines turning slowly around the center of the screen. */
+  .rays {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 250vmax;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    background: repeating-conic-gradient(var(--color-dots) 0deg 3deg, transparent 3deg 10deg);
+    mask-image: radial-gradient(circle, transparent 6%, #000 30%);
+    animation: backdrop-spin 150s linear infinite;
+  }
+
+  @keyframes backdrop-drift {
+    to {
+      translate: 238px 238px;
+    }
+  }
+
+  @keyframes backdrop-float {
+    0%, 100% {
+      translate: 0 0;
+      rotate: -8deg;
+    }
+    50% {
+      translate: 1.5rem -2.5rem;
+      rotate: 10deg;
+    }
+  }
+
+  @keyframes backdrop-spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dots,
+    .shape,
+    .rays {
+      animation: none;
+    }
+  }
+</style>

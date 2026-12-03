@@ -25,11 +25,18 @@ const { Content } = await render(entry);
 
 <style>
   .about {
+    max-width: var(--measure);
+    margin: var(--space-7) auto 0;
+    padding: clamp(1.25rem, 1rem + 1.5vw, 2.5rem);
+    background: var(--color-surface);
+    border: var(--ink-thick) solid var(--color-border);
+    box-shadow: var(--shadow-lg);
     font-family: var(--font-reading);
     font-size: var(--text-lg);
+    font-weight: 500;
   }
 
-  .about h1 {
-    font-family: var(--font-ui);
+  .about .page-title {
+    margin-top: 0;
   }
 </style>

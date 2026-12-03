@@ -41,18 +41,27 @@ const { lang } = Astro.props;
   .theme {
     display: inline-grid;
     place-items: center;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 2.5rem;
+    height: 2.5rem;
     padding: 0;
-    color: var(--color-text-muted);
-    background: none;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-pill);
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: var(--ink) solid var(--color-border);
+    box-shadow: var(--shadow);
     cursor: pointer;
+    transition:
+      translate var(--duration) var(--easing),
+      box-shadow var(--duration) var(--easing),
+      rotate var(--duration) var(--easing-pop);
   }
 
   .theme:hover {
-    color: var(--color-text);
     background: var(--color-chip);
+    rotate: 180deg;
+  }
+
+  .theme:active {
+    translate: 4px 4px;
+    box-shadow: none;
   }
 </style>

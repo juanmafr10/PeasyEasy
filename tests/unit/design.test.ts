@@ -51,6 +51,15 @@ test('area colors reach 3:1 on the page and card backgrounds, in both modes', ()
   }
 });
 
+test('area tag text reaches 4.5:1 on every area color, in both modes', () => {
+  for (const area of AREAS) {
+    for (const mode of MODES) {
+      const ratio = contrast(tokens['on-area'][mode], area.color[mode]);
+      assert.ok(ratio >= 4.5, `on-area on ${area.id} (${mode}): ${ratio.toFixed(2)}`);
+    }
+  }
+});
+
 test('areas have unique, URL-safe ids and names in both languages', () => {
   const ids = AREAS.map((a) => a.id);
   assert.equal(new Set(ids).size, ids.length, 'duplicate area id');
@@ -58,12 +67,4 @@ test('areas have unique, URL-safe ids and names in both languages', () => {
     assert.match(area.id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
     assert.ok(area.name.es.trim() && area.name.en.trim(), `${area.id} without a name`);
   }
-});
-
-test('the area table in CONTENIDO.md matches src/config/areas.ts', () => {
-  const doc = readFileSync(new URL('../../CONTENIDO.md', import.meta.url), 'utf8');
-  const section = doc.slice(doc.indexOf('#### Áreas'), doc.indexOf('### 2.3'));
-  // slice(1) skips the header row, whose first cell is `area`.
-  const documented = [...section.matchAll(/^\| `([a-z0-9-]+)` \|/gm)].map((m) => m[1]).slice(1);
-  assert.deepEqual(documented, AREAS.map((a) => a.id));
 });

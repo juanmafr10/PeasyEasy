@@ -16,8 +16,28 @@ const { Content } = await render(intro.entry);
 
 <style>
   .intro {
-    margin-bottom: var(--space-5);
+    position: relative;
+    max-width: var(--measure);
+    margin: var(--space-5) 0 var(--space-7);
+    padding: var(--space-4) var(--space-5);
+    background: var(--color-surface);
+    border: var(--ink) solid var(--color-border);
+    box-shadow: var(--shadow);
     font-family: var(--font-reading);
+    font-size: var(--text-lg);
+    font-weight: 600;
+  }
+
+  /* Speech-bubble tail. */
+  .intro::after {
+    content: '';
+    position: absolute;
+    left: 2.5rem;
+    bottom: calc(-1 * var(--space-5) - var(--ink));
+    width: var(--space-5);
+    height: var(--space-5);
+    background: var(--color-border);
+    clip-path: polygon(0 0, 100% 0, 0 100%);
   }
 
   .intro :global(p) {

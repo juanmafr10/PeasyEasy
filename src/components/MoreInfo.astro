@@ -11,7 +11,7 @@ interface Props {
 
 const { article, lang } = Astro.props;
 const { estudio } = article.meta;
-const { detalles, etiquetas } = article.text.data;
+const { etiquetas } = article.text.data;
 const listId = (name: string) => `${name}-${article.id}`;
 ---
 
@@ -43,16 +43,6 @@ const listId = (name: string) => `${name}-${article.id}`;
       }
     </dl>
     {
-      detalles.length > 0 && (
-        <>
-          <p class="more__label" id={listId('details')}>{t(lang, 'article.details')}</p>
-          <ul class="more__details" aria-labelledby={listId('details')} lang={article.textLang}>
-            {detalles.map((item) => <li>{item}</li>)}
-          </ul>
-        </>
-      )
-    }
-    {
       etiquetas.length > 0 && (
         <>
           <p class="more__label" id={listId('tags')}>{t(lang, 'article.tags')}</p>
@@ -67,19 +57,48 @@ const listId = (name: string) => `${name}-${article.id}`;
 
 <style>
   .more {
-    margin-top: var(--space-4);
-    border-top: 1px solid var(--color-border);
+    margin-top: var(--space-5);
+    border-top: var(--ink) dashed var(--color-border);
     font-size: var(--text-sm);
   }
 
   .more summary {
-    padding-block: var(--space-3) var(--space-1);
-    color: var(--color-text-muted);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: fit-content;
+    margin-top: var(--space-4);
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    list-style: none;
     cursor: pointer;
   }
 
+  .more summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .more summary::before {
+    content: '+';
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    background: var(--color-pop);
+    color: var(--color-on-pop);
+    border: 2px solid var(--color-border);
+    font-size: 1.1rem;
+    line-height: 1;
+    transition: rotate var(--duration) var(--easing-pop);
+  }
+
+  .more[open] summary::before {
+    rotate: 45deg;
+  }
+
   .more summary:hover {
-    color: var(--color-text);
+    color: var(--color-link);
   }
 
   /* Smooth open/close where supported; elsewhere it just opens. */
@@ -96,7 +115,7 @@ const listId = (name: string) => `${name}-${article.id}`;
   }
 
   .more__content {
-    padding-block: var(--space-2);
+    padding-block: var(--space-3) var(--space-1);
   }
 
   .more__facts {
@@ -113,6 +132,7 @@ const listId = (name: string) => `${name}-${article.id}`;
 
   .more__facts dt {
     color: var(--color-text-muted);
+    font-weight: 800;
   }
 
   .more__facts dt::after {
@@ -127,11 +147,9 @@ const listId = (name: string) => `${name}-${article.id}`;
   .more__label {
     margin: var(--space-4) 0 var(--space-1);
     color: var(--color-text-muted);
-  }
-
-  .more__details {
-    margin: 0;
-    padding-inline-start: var(--space-5);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
   }
 
   .more__tags {
@@ -146,6 +164,12 @@ const listId = (name: string) => `${name}-${article.id}`;
   .more__tags li {
     padding: 0 var(--space-2);
     background: var(--color-chip);
-    border-radius: var(--radius-pill);
+    border: 2px solid var(--color-border);
+    font-weight: 700;
+  }
+
+  .more__tags li::before {
+    content: '#';
+    color: var(--color-text-muted);
   }
 </style>
